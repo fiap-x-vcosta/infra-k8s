@@ -115,7 +115,7 @@ jobs:
             echo "- Namespace: \`$(terraform output -raw k8s_namespace)\`"
             echo "- Gateway do GKE: \`$(terraform output -raw gke_gateway_name)\` (listener \`https\`)"
             echo "- Host público: \`https://$(terraform output -raw api_hostname)\`"
-            echo "- Path público: \`$(terraform output -raw public_path_prefix)\` (HTTPRoute no consultas-service)"
+            echo "- Path público: \`$(terraform output -raw public_path_prefix)\` (HTTPRoute no bff-service)"
             echo "- IP: \`$(terraform output -raw api_static_ip)\` (\`$(terraform output -raw api_static_ip_name)\`)"
             echo "- Certificado: \`$SSL_CERTIFICATE_NAME\` ($cert_status)"
             echo ""

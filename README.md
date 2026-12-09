@@ -11,7 +11,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs). Rede, zona DN
 - Namespace Kubernetes `fiap-x`
 - Workload Identity (KSA → GSA de runtime) enquanto o cluster existir
 - Gateway do GKE em `api.vcosta-fiap.online` + IP/cert managed
-- **Única** rota pública: `/bff` → `consultas-service` (`bff`); demais serviços só internos
+- **Única** rota pública: `/bff` → `bff-service` (`bff`); demais serviços só internos
 - **Sem** GCP API Gateway; **sem** records `www`/apex neste repo
 - State remoto GCS (`fiap-x-vcosta-tfstate` / `infra-k8s`)
 
@@ -27,7 +27,7 @@ flowchart TB
   apiDns["api.vcosta-fiap.online"]
   gkeGw["Gateway GKE public"]
   bffRoute["HTTPRoute /bff"]
-  bffPod["consultas-service"]
+  bffPod["bff-service"]
   internal["Services internos ClusterIP"]
 
   client -->|"HTTPS /bff"| apiDns
@@ -43,11 +43,11 @@ flowchart TB
 | Host | `api.vcosta-fiap.online` |
 | Gateway | `public` (`gke-l7-global-external-managed`) |
 | Namespace | `fiap-x` |
-| Path público | `/bff` → `consultas-service` |
+| Path público | `/bff` → `bff-service` |
 | Demais serviços | Internos (sem `HTTPRoute` público) |
 | Front `www` / apex | Repo `web` (outro stack) |
 
-### Contrato `HTTPRoute` (repo `consultas-service`)
+### Contrato `HTTPRoute` (repo `bff-service`)
 
 ```yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -65,7 +65,7 @@ spec:
             type: PathPrefix
             value: /bff
       backendRefs:
-        - name: consultas
+        - name: bff
           port: 80
 ```
 
@@ -110,7 +110,7 @@ Autopilot + **um** LB global (Gateway do GKE) + Cloud NAT + IP/cert. Sem segundo
 1. `infra-bootstrap` já aplicado (zona DNS + NS no registrador)
 2. Este repo → **tf-apply** (cluster + `api.` + cert + Gateway), em paralelo com [`infra-events`](https://github.com/fiap-x-vcosta/infra-events)
 3. Esperar certificado de `api.` **Active**
-4. `tf-apply` / deploy dos serviços (`HTTPRoute` `/bff` no `consultas-service`)
+4. `tf-apply` / deploy dos serviços (`HTTPRoute` `/bff` no `bff-service`)
 5. Destroy inverso: serviços → este repo → `infra-events`
 
 ## Decisões (ADRs)

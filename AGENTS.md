@@ -22,7 +22,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs). Rede / zona D
 
 ## Regras canônicas (resumo)
 
-- Só path público `/bff` (`consultas-service`); demais serviços internos
+- Só path público `/bff` (`bff-service`); demais serviços internos
 - Sem GCP API Gateway — entrada = Gateway of GKE
 - Binding KSA → GSA mora aqui (pool `svc.id.goog` só com cluster vivo)
 - CI barato (`fmt` / `validate` / `plan`); CD caro só manual

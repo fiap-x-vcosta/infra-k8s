@@ -6,7 +6,7 @@
 
 ## 1. Contexto e Problema
 
-A janela pública HTTP do produto é o `bff` (`consultas-service`). Front estático (`www` / apex) fica em outro stack. Precisamos de HTTPS nomeado até o cluster, com `plan` de PR possível com o cluster desligado, e custo baixo na janela.
+A janela pública HTTP do produto é o `bff` (`bff-service`). Front estático (`www` / apex) fica em outro stack. Precisamos de HTTPS nomeado até o cluster, com `plan` de PR possível com o cluster desligado, e custo baixo na janela.
 
 **Problema:** como expor só o `bff` em `api.<domínio>` sem GCP API Gateway e sem segundo LB?
 
@@ -14,7 +14,7 @@ A janela pública HTTP do produto é o `bff` (`consultas-service`). Front estát
 
 - **Borda:** um Gateway do GKE, classe `gke-l7-global-external-managed`, namespace `fiap-x`, nome `public`.
 - **Hostname:** `api.vcosta-fiap.online`. IP global `fiap-x-api`. Certificado managed SSL `fiap-x-api-cert` via `networking.gke.io/pre-shared-certs`.
-- **Path público:** somente **`/bff`**. O `HTTPRoute` correspondente mora no repositório `consultas-service` (listener `https` do Gateway `public`).
+- **Path público:** somente **`/bff`**. O `HTTPRoute` correspondente mora no repositório `bff-service` (listener `https` do Gateway `public`).
 - **Demais serviços:** ClusterIP / DNS interno do cluster. `/system` não entra na borda pública.
 - **Objeto Gateway:** manifesto [`terraform/gke-gateway.yaml.tpl`](../../terraform/gke-gateway.yaml.tpl), aplicado com `kubectl` no `tf-apply`. Fora do state Terraform.
 - **Listeners:** `http` redireciona para HTTPS; `https` aceita `HTTPRoute` do mesmo namespace.
