@@ -12,12 +12,13 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs). Rede, zona DN
 - Workload Identity (KSA → GSA de runtime) enquanto o cluster existir
 - Gateway do GKE em `api.vcosta-fiap.online` + IP/cert managed
 - **Única** rota pública: `/bff` → `bff-service` (`bff`); demais serviços só internos
+- Operador **KEDA** (Helm `kedacore/keda` **2.21.2**, namespace `keda`) instalado no `tf-apply` e removido no `tf-destroy` — fora do state Terraform
 - **Sem** GCP API Gateway; **sem** records `www`/apex neste repo
 - State remoto GCS (`fiap-x-vcosta-tfstate` / `infra-k8s`)
 
 Root module: [`terraform/`](terraform/). Pin Terraform: **1.16.1** (alinhado a [`actions`](https://github.com/fiap-x-vcosta/actions)).
 
-O manifesto do Gateway é [`terraform/gke-gateway.yaml.tpl`](terraform/gke-gateway.yaml.tpl) (aplicado pelo workflow; fora do state). `HTTPRoute` e Deployment de cada serviço ficam no repositório do serviço.
+O manifesto do Gateway é [`terraform/gke-gateway.yaml.tpl`](terraform/gke-gateway.yaml.tpl) (aplicado pelo workflow; fora do state). `HTTPRoute`, Deployment e `ScaledObject` de cada serviço ficam no repositório do serviço ([ADR 007](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/007-keda-processamento-worker.md)).
 
 ## Componentes
 
@@ -83,8 +84,8 @@ Sem `HTTPRoute` de serviço, o prefixo público responde 404 no Gateway. `/syste
 | Tipo | Quando | Automático? |
 |------|--------|-------------|
 | **CI** `fmt` + `validate` (+ `plan` em PR) | PR / push | Sim ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) |
-| **`tf-apply`** | Janela da demo | Manual — apply + `kubectl` do Gateway ([`tf-apply.yml`](.github/workflows/tf-apply.yml)) |
-| **`tf-destroy`** | Fim da janela | Manual — limpa Gateway/`HTTPRoute`/LBs e espera forwarding rule, depois destroy ([`tf-destroy.yml`](.github/workflows/tf-destroy.yml)) |
+| **`tf-apply`** | Janela da demo | Manual — apply + Gateway + Helm KEDA ([`tf-apply.yml`](.github/workflows/tf-apply.yml)) |
+| **`tf-destroy`** | Fim da janela | Manual — limpa Gateway/`HTTPRoute`/LBs, uninstall KEDA, depois destroy ([`tf-destroy.yml`](.github/workflows/tf-destroy.yml)) |
 
 Merge em `main` **nunca** liga o cluster. Callers usam [`actions`](https://github.com/fiap-x-vcosta/actions) (`require_k8s_vars: true`).
 

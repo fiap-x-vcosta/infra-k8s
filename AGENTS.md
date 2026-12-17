@@ -17,7 +17,8 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs). Rede / zona D
 | Peça | Papel |
 |------|--------|
 | Terraform | Cluster Autopilot `fiap-x-gke`, namespace `fiap-x`, Gateway of GKE em `api.vcosta-fiap.online`, WI KSA→GSA, records DNS da janela |
-| Apply/destroy | Manuais via callers `tf-apply` / `tf-destroy` (`workflow_dispatch`); extras de Gateway/cleanup no caller |
+| Apply/destroy | Manuais via callers `tf-apply` / `tf-destroy` (`workflow_dispatch`); extras de Gateway, Helm KEDA e cleanup no caller |
+| KEDA | Helm `kedacore/keda` **2.21.2** no namespace `keda` (fora do state); `ScaledObject` mora no `processamento-service` |
 | Fora de escopo | Manifests dos serviços, Cloud SQL, tópicos Pub/Sub, buckets de mídia, Memorystore, código de aplicação, GCP API Gateway |
 
 ## Regras canônicas (resumo)
