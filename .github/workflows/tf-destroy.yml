@@ -119,8 +119,75 @@ jobs:
           echo "forwarding rules do Gateway ainda existem" >&2
           exit 1
 
+  keda:
+    name: Uninstall KEDA
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      KEDA_NAMESPACE: keda
+      KEDA_RELEASE: keda
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Check required org vars
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SERVICE_ACCOUNT_EMAIL: ${{ vars.GCP_SERVICE_ACCOUNT_EMAIL }}
+          GCP_GKE_CLUSTER_NAME: ${{ vars.GCP_GKE_CLUSTER_NAME }}
+        run: |
+          missing=()
+          for name in GCP_PROJECT_ID GCP_REGION \
+                      GCP_WORKLOAD_IDENTITY_PROVIDER GCP_SERVICE_ACCOUNT_EMAIL \
+                      GCP_GKE_CLUSTER_NAME; do
+            [[ -n "${!name}" ]] || missing+=("$name")
+          done
+          if (( ${#missing[@]} > 0 )); then
+            echo "vars faltando: ${missing[*]}" >&2
+            exit 1
+          fi
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT_EMAIL }}
+
+      - name: Setup gcloud
+        uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2.2.1
+        with:
+          install_components: gke-gcloud-auth-plugin
+
+      - name: Setup Helm
+        uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4.3.1
+        with:
+          version: v3.16.4
+
+      - name: Helm uninstall KEDA
+        env:
+          CLUSTER_NAME: ${{ vars.GCP_GKE_CLUSTER_NAME }}
+          CLUSTER_LOCATION: ${{ vars.GCP_REGION }}
+        run: |
+          set -euo pipefail
+          if ! gcloud container clusters describe "$CLUSTER_NAME" --region "$CLUSTER_LOCATION" >/dev/null 2>&1; then
+            echo "cluster ausente; KEDA já foi embora com o cluster"
+            exit 0
+          fi
+          gcloud container clusters get-credentials "$CLUSTER_NAME" \
+            --region "$CLUSTER_LOCATION" --dns-endpoint
+          if helm status "$KEDA_RELEASE" --namespace "$KEDA_NAMESPACE" >/dev/null 2>&1; then
+            helm uninstall "$KEDA_RELEASE" --namespace "$KEDA_NAMESPACE" --wait --timeout 5m
+          else
+            echo "release $KEDA_RELEASE ausente em $KEDA_NAMESPACE"
+          fi
+          kubectl delete namespace "$KEDA_NAMESPACE" --ignore-not-found --wait --timeout=180s || true
+
   destroy:
-    needs: cleanup
+    needs: [cleanup, keda]
     permissions:
       contents: read
       id-token: write
