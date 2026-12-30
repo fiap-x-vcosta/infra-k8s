@@ -6,7 +6,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs). Rede / zona D
 
 ## Antes de mudar código
 
-1. Ler o [README](README.md) e as decisões de entrada (só `/bff` público; sem GCP API Gateway)
+1. Ler o [README](README.md) e as decisões de entrada (só `/bff` e `/bff-admin` públicos; sem GCP API Gateway)
 2. Espelhar o layout flat em `terraform/`; não inventar layout paralelo
 3. Não rodar `apply`/`destroy` sem confirmação explícita do usuário
 4. **Git:** nunca commit/push direto em `main` — branch → PR → merge humano (ver [`.cursor/rules/git-workflow.mdc`](.cursor/rules/git-workflow.mdc))
@@ -23,7 +23,8 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs). Rede / zona D
 
 ## Regras canônicas (resumo)
 
-- Só path público `/bff` (`bff-service`); demais serviços internos
+- Só paths públicos `/bff` (`bff-service`) e `/bff-admin` (`bff-admin-service`); demais serviços internos
+- ADRs só no [`docs`](https://github.com/fiap-x-vcosta/docs/tree/main/adrs) (010 e 011 regem este stack)
 - Sem GCP API Gateway — entrada = Gateway of GKE
 - Binding KSA → GSA mora aqui (pool `svc.id.goog` só com cluster vivo)
 - CI barato (`fmt` / `validate` / `plan`); CD caro só manual

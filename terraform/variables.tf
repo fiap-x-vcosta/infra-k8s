@@ -46,8 +46,8 @@ variable "api_ssl_certificate_name" {
   default     = "fiap-x-api-cert"
 }
 
-variable "public_path_prefix" {
-  type        = string
-  description = "Único path prefix público no Gateway (HTTPRoute do bff)."
-  default     = "/bff"
+variable "public_path_prefixes" {
+  type        = list(string)
+  description = "Path prefixes públicos no Gateway (HTTPRoutes do bff e do bff-admin)."
+  default     = ["/bff", "/bff-admin"]
 }
