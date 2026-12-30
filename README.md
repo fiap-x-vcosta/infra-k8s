@@ -11,9 +11,9 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs). Rede, zona DN
 - Namespace Kubernetes `fiap-x`
 - Workload Identity (KSA → GSA de runtime) enquanto o cluster existir
 - Gateway do GKE em `api.vcosta-fiap.online` + IP/cert managed
-- **Única** rota pública: `/bff` → `bff-service` (`bff`); demais serviços só internos
+- Rotas públicas: **somente** `/bff` → `bff-service` (`bff`) e `/bff-admin` → `bff-admin-service` (`bff-admin`); demais serviços só internos
 - Operador **KEDA** (Helm `kedacore/keda` **2.21.2**, namespace `keda`) instalado no `tf-apply` e removido no `tf-destroy` — fora do state Terraform
-- **Sem** GCP API Gateway; **sem** records `www`/apex neste repo
+- **Sem** GCP API Gateway; **sem** records `www`/apex/`admin` neste repo
 - State remoto GCS (`fiap-x-vcosta-tfstate` / `infra-k8s`)
 
 Root module: [`terraform/`](terraform/). Pin Terraform: **1.16.1** (alinhado a [`actions`](https://github.com/fiap-x-vcosta/actions)).
@@ -24,17 +24,23 @@ O manifesto do Gateway é [`terraform/gke-gateway.yaml.tpl`](terraform/gke-gatew
 
 ```mermaid
 flowchart TB
-  client["Cliente / FE"]
+  client["Cliente / web"]
+  admin["Administrador / web-admin"]
   apiDns["api.vcosta-fiap.online"]
   gkeGw["Gateway GKE public"]
   bffRoute["HTTPRoute /bff"]
+  bffAdminRoute["HTTPRoute /bff-admin"]
   bffPod["bff-service"]
+  bffAdminPod["bff-admin-service"]
   internal["Services internos ClusterIP"]
 
   client -->|"HTTPS /bff"| apiDns
+  admin -->|"HTTPS /bff-admin"| apiDns
   apiDns --> gkeGw
   gkeGw --> bffRoute --> bffPod
+  gkeGw --> bffAdminRoute --> bffAdminPod
   bffPod -->|"rede do cluster"| internal
+  bffAdminPod -->|"rede do cluster"| internal
 ```
 
 ## Entrada pública
@@ -44,11 +50,14 @@ flowchart TB
 | Host | `api.vcosta-fiap.online` |
 | Gateway | `public` (`gke-l7-global-external-managed`) |
 | Namespace | `fiap-x` |
-| Path público | `/bff` → `bff-service` |
+| Paths públicos | `/bff` → `bff-service`; `/bff-admin` → `bff-admin-service` |
 | Demais serviços | Internos (sem `HTTPRoute` público) |
 | Front `www` / apex | Repo `web` (outro stack) |
+| Front `admin` | Repo `web-admin` (outro stack) |
 
-### Contrato `HTTPRoute` (repo `bff-service`)
+### Contrato `HTTPRoute` (repos `bff-service` e `bff-admin-service`)
+
+O `HTTPRoute` do `bff-admin` segue o mesmo contrato, com `name: bff-admin`, `value: /bff-admin` e backend `bff-admin`. O `PathPrefix` casa por segmento: `/bff` não captura `/bff-admin`.
 
 ```yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -111,7 +120,7 @@ Autopilot + **um** LB global (Gateway do GKE) + Cloud NAT + IP/cert. Sem segundo
 1. `infra-bootstrap` já aplicado (zona DNS + NS no registrador)
 2. Este repo → **tf-apply** (cluster + `api.` + cert + Gateway), em paralelo com [`infra-events`](https://github.com/fiap-x-vcosta/infra-events)
 3. Esperar certificado de `api.` **Active**
-4. `tf-apply` / deploy dos serviços (`HTTPRoute` `/bff` no `bff-service`)
+4. `tf-apply` / deploy dos serviços (`HTTPRoute` `/bff` no `bff-service` e `/bff-admin` no `bff-admin-service`)
 5. Destroy inverso: serviços → este repo → `infra-events`
 
 ## Decisões (ADRs)

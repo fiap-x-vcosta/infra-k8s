@@ -46,7 +46,7 @@ output "api_hostname" {
   value       = local.api_hostname
 }
 
-output "public_path_prefix" {
-  description = "Único path prefix público. HTTPRoute do bff usa este valor."
-  value       = var.public_path_prefix
+output "public_path_prefixes" {
+  description = "Path prefixes públicos. Os HTTPRoutes do bff e do bff-admin usam estes valores."
+  value       = var.public_path_prefixes
 }

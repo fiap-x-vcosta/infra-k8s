@@ -6,7 +6,7 @@ alwaysApply: true
 # Restrições do projeto (`infra-k8s`)
 
 - Escopo: **Terraform** do ciclo de demo — GKE Autopilot (`fiap-x-gke`), namespace `fiap-x`, Gateway of GKE em `api.vcosta-fiap.online`, Workload Identity (KSA→GSA) e records DNS da janela. Apply e destroy manuais (`tf-apply` / `tf-destroy`).
-- Única rota pública: `/bff` → `bff-service` (`bff`). Demais serviços só internos ao cluster.
+- Rotas públicas: somente `/bff` → `bff-service` (`bff`) e `/bff-admin` → `bff-admin-service` (`bff-admin`). Demais serviços só internos ao cluster.
 - **Sem** GCP API Gateway. Entrada = Gateway of GKE.
 - Operador **KEDA** via Helm no caller (`kedacore/keda` pin **2.21.2**, namespace `keda`); fora do state Terraform. `ScaledObject` fica no repo do serviço.
 - Sem Cloud SQL, sem tópicos Pub/Sub, sem buckets de mídia, sem Memorystore e sem código de aplicação (manifests `k8s/` de cada serviço ficam no repo do serviço).
